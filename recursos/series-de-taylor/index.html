@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Series de Taylor y funciones analíticas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: aula, clara y legible desde la última fila; nada decorativo.
+   IDEA: la pizarra de un laboratorio de análisis: la gráfica manda.
+   PICTURE: f en tinta, T_n en magenta, banda azul donde la serie converge; plano complejo al lado.
+   COLOUR/TYPE: banda azul Oxford, paneles blancos, magenta para T_n; Red Hat Display + Text.
+   LAYOUT: gráfica grande a la izquierda, panel lateral con mandos y explicación; apila en móvil. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#ffffff,#0e1a3a);--ink:light-dark(#0b1433,#e9edf7);
+--mute:light-dark(#56607a,#9aa6c4);--grid:light-dark(#e6e9f2,#17254c);--axis:light-dark(#8a93ab,#4d5c86);
+--band:#0b1f4b;--acc:#e0115f;--conv:light-dark(rgba(59,110,220,.13),rgba(90,140,255,.16));
+--convEdge:light-dark(#3b6edc,#7aa2ff);--f:light-dark(#0b1433,#f3f6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:18px max(3vw,16px) 0}
+h1{font:700 clamp(24px,3vw,36px)/1.08 "Red Hat Display",sans-serif;margin:0 0 14px;text-wrap:balance}
+.credit{font-size:15px;color:var(--mute);margin:0;padding-top:10px;border-top:1px solid var(--grid)}
+.sub{color:#b9c4e4;margin:0 0 14px;font-size:15px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+.tabs button{flex:none;font:600 16px "Red Hat Text",sans-serif;color:#cfd8f3;background:transparent;border:0;border-radius:10px 10px 0 0;padding:12px 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs small{opacity:.6;font-weight:500;margin-left:6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px max(3vw,16px) 24px}
+.card{background:var(--panel);border-radius:14px;box-shadow:0 1px 3px rgba(11,20,51,.08)}
+.plotwrap{display:flex;flex-direction:column}
+.fig{position:relative;height:calc(100vh - 290px);min-height:380px;cursor:crosshair;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:14px 14px 0 0}
+.legend{position:absolute;left:14px;top:12px;display:flex;gap:14px;flex-wrap:wrap;font-size:15px;pointer-events:none;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:4px 10px;border-radius:8px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.readout{position:absolute;right:14px;top:12px;font:500 15px/1.4 "Red Hat Text";background:color-mix(in srgb,var(--panel) 90%,transparent);padding:6px 10px;border-radius:8px;pointer-events:none;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:14px 16px;border-top:1px solid var(--grid)}
+.ctrl label{font-weight:600;white-space:nowrap}
+.big{font:700 28px "Red Hat Display";color:var(--acc);min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.mid{font:600 18px "Red Hat Text";min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.btn{font:600 15px "Red Hat Text";min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--axis);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+aside{display:flex;flex-direction:column;gap:16px}
+aside .card{padding:16px 18px}
+h2{font:700 18px/1.2 "Red Hat Display";margin:0 0 8px}
+.eq{font-size:17px;overflow-x:auto;padding:4px 0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:16px}
+.facts dt{color:var(--mute)}.facts dd{margin:0;font-weight:600}
+.verdict{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:999px;font-weight:600;font-size:14px;color:#fff}
+.note{font-size:15.5px;margin:10px 0 0}
+.cfig{position:relative;height:220px}.cfig canvas{position:absolute;inset:0;width:100%;height:100%}
+.keys{font-size:13px;color:var(--mute);margin:0}
+kbd{font:600 12px "Red Hat Text";border:1px solid var(--axis);border-radius:4px;padding:0 5px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{height:60vh}}
+@media(max-width:600px){.ctrl{grid-template-columns:auto minmax(0,1fr) auto}.legend{font-size:13px}.readout{top:auto;bottom:10px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Series de Taylor y funciones analíticas</h1>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+<main>
+  <section class="card plotwrap">
+    <div class="fig" id="fig"><canvas id="cv"></canvas>
+      <div class="legend"><span><i style="background:var(--f)"></i>f(x)</span><span><i style="background:var(--acc)"></i>T<sub>n</sub>(x)</span><span><i style="background:var(--convEdge);opacity:.5"></i>convergencia</span></div>
+      <div class="readout" id="ro">Pasa el ratón por la gráfica</div>
+    </div>
+    <div class="ctrl">
+      <label for="n">Grado n</label><input type="range" id="n" min="0" max="50" value="1"><span class="big" id="nv">1</span>
+      <label for="a">Centro a</label><input type="range" id="a" min="-2" max="2" step="0.05" value="0"><span class="mid" id="av">0</span>
+      <div class="row">
+        <button class="btn pri" id="play">▶ Animar</button>
+        <button class="btn" id="ghost" aria-pressed="false">Ver T₀ … Tₙ₋₁</button>
+        <button class="btn" id="reset">Reencuadrar</button>
+        <button class="btn" id="full">Pantalla completa</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2 id="ftitle"></h2>
+      <div class="eq" id="eq"></div>
+      <dl class="facts"><dt>Radio</dt><dd id="R"></dd><dt>Converge a f en</dt><dd id="I"></dd></dl>
+      <span class="verdict" id="verdict"></span>
+      <p class="note" id="note"></p>
+    </div>
+    <div class="card">
+      <h2>En el plano complejo</h2>
+      <div class="cfig"><canvas id="cc"></canvas></div>
+      <p class="note" id="cnote"></p>
+    </div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> grado · <kbd>espacio</kbd> animar · <kbd>1</kbd>–<kbd>6</kbd> función · rueda: zoom · arrastrar: mover · doble clic: reencuadrar</p>
+    <p class="credit">Sergio Cruz Blázquez, con ayuda de Claude</p>
+  </aside>
+</main>
+<script>
+window.MathJax={svg:{fontCache:'global'},startup:{typeset:false}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async id="mj"></script>
+<script>
+{
+const NMAX=50, INF=Infinity;
+const fact=[1];for(let k=1;k<=200;k++)fact[k]=fact[k-1]*k;
+const lgam=k=>{let s=0;for(let i=2;i<=k;i++)s+=Math.log(i);return s};
+const fmt=v=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5))return v.toExponential(2).replace('e','·10^');return v.toFixed(4)};
+const sgn=v=>(Math.abs(v)<1e-9?'0':(+v.toFixed(2)).toString().replace('.',','));
+const COL={good:'#1f8a5b',mid:'#c77a00',bad:'#e0115f'};
+
+// coeficientes de exp(G) a partir de los de G: k F_k = sum j G_j F_{k-j}
+function expSeries(G,N){const F=[Math.exp(G[0])];for(let k=1;k<=N;k++){let s=0;for(let j=1;j<=k;j++)s+=j*G[j]*F[k-j];F[k]=s/k}return F}
+
+const FN=[
+{id:'exp',tab:'eˣ',title:'Exponencial',view:[-7,5,-4,25],aR:[-3,3],
+ f:x=>Math.exp(x),
+ coef:(a,N)=>Array.from({length:N+1},(_,k)=>Math.exp(a)/fact[k]),
+ R:()=>INF,sing:()=>[],
+ I:()=>'todo ℝ',v:['Converge a f en todo ℝ','good'],
+ eq:a=>a===0?'e^x=\\sum_{k=0}^{\\infty}\\frac{x^k}{k!}':'e^x=\\sum_{k=0}^{\\infty}\\frac{e^{a}}{k!}(x-a)^k',
+ note:'Radio infinito: para cualquier x, T<sub>n</sub>(x) → eˣ. Pero lejos del centro hace falta mucho grado: fíjate en x = −6, donde los primeros T<sub>n</sub> oscilan con valores enormes antes de acercarse.',
+ cnote:'eᶻ no tiene singularidades en ℂ (es entera), así que el disco de convergencia es todo el plano.'},
+{id:'sin',tab:'sen x',title:'Seno',view:[-14,14,-3,3],aR:[-3,3],
+ f:Math.sin,
+ coef:(a,N)=>Array.from({length:N+1},(_,k)=>Math.sin(a+k*Math.PI/2)/fact[k]),
+ R:()=>INF,sing:()=>[],
+ I:()=>'todo ℝ',v:['Converge a f en todo ℝ','good'],
+ eq:a=>a===0?'\\operatorname{sen}x=\\sum_{k=0}^{\\infty}\\frac{(-1)^k\\,x^{2k+1}}{(2k+1)!}':'\\operatorname{sen}x=\\sum_{k=0}^{\\infty}\\frac{\\operatorname{sen}(a+k\\pi/2)}{k!}(x-a)^k',
+ note:'Cada término nuevo «alarga» la zona donde T<sub>n</sub> y sen x coinciden. Ningún polinomio es periódico, pero la serie completa sí recupera la función entera.',
+ cnote:'sen z también es entera: sin singularidades, R = ∞.'},
+{id:'atan',tab:'arctan x',title:'Arcotangente',view:[-3.2,3.2,-2.6,2.6],aR:[-2,2],
+ f:Math.atan,
+ coef:(a,N)=>{const r=1/Math.hypot(a,1),th=Math.atan2(1,a),c=[Math.atan(a)];for(let k=1;k<=N;k++)c[k]=(k%2?1:-1)*r**k*Math.sin(k*th)/k;return c},
+ R:a=>Math.hypot(a,1),sing:()=>[[0,1],[0,-1]],
+ I:a=>a===0?'[−1, 1]':`(${sgn(a-Math.hypot(a,1))}, ${sgn(a+Math.hypot(a,1))})`,v:['Solo en un intervalo','mid'],
+ eq:a=>a===0?'\\arctan x=\\sum_{k=0}^{\\infty}\\frac{(-1)^k\\,x^{2k+1}}{2k+1}':'\\arctan x=\\sum_{k=0}^{\\infty}\\frac{f^{(k)}(a)}{k!}(x-a)^k',
+ note:'arctan es suave y acotada en todo ℝ… ¿por qué la serie se rompe en |x| = 1? En ℝ no hay nada que lo explique. En x = 1 da la serie de Leibniz: 1 − 1/3 + 1/5 − … = π/4. Mueve el centro a: el radio pasa a ser √(1+a²).',
+ cnote:'La derivada 1/(1+z²) explota en z = ±i. El disco de convergencia crece hasta tocar la singularidad más cercana: R = distancia de a a ±i = √(1+a²).'},
+{id:'log',tab:'log(1+x)',title:'Logaritmo',view:[-1.6,3.2,-4,2.5],aR:[-0.8,2],
+ f:x=>x>-1?Math.log1p(x):NaN,
+ coef:(a,N)=>{const c=[Math.log1p(a)];for(let k=1;k<=N;k++)c[k]=(k%2?1:-1)/(k*(1+a)**k);return c},
+ R:a=>1+a,sing:()=>[[-1,0]],
+ I:a=>`(−1, ${sgn(1+2*a)}]`,v:['Solo en un intervalo','mid'],
+ eq:a=>a===0?'\\log(1+x)=\\sum_{k=1}^{\\infty}\\frac{(-1)^{k+1}x^k}{k}':'\\log(1+x)=\\log(1+a)+\\sum_{k=1}^{\\infty}\\frac{(-1)^{k+1}}{k(1+a)^k}(x-a)^k',
+ note:'La singularidad en x = −1 fija R = 1, y la serie no puede «ver» más allá de x = 1 aunque la función siga tan tranquila. En x = 1 converge (armónica alternada = log 2); en x = −1 no. Centrando en a, R = 1 + a.',
+ cnote:'log(1+z) tiene un punto de ramificación en z = −1: el disco no puede contenerlo.'},
+{id:'bump',tab:'e^(−1/x²)',title:'Una función C^∞ no analítica',view:[-3,3,-0.35,1.25],aR:[-2,2],
+ f:x=>x===0?0:Math.exp(-1/(x*x)),
+ coef:(a,N)=>{if(a===0)return Array(N+1).fill(0);const G=[-1/(a*a)];for(let m=1;m<=N;m++)G[m]=-(m+1)*(m%2?-1:1)/a**(m+2);return expSeries(G,N)},
+ R:a=>a===0?INF:Math.abs(a),sing:()=>[[0,0]],
+ I:a=>a===0?'solo x = 0':(a>0?`(0, ${sgn(2*a)})`:`(${sgn(2*a)}, 0)`),
+ v:['Converge, pero no a f','bad'],
+ eq:a=>'f(x)=\\begin{cases}e^{-1/x^2}&x\\neq0\\\\0&x=0\\end{cases}\\qquad f^{(k)}(0)=0\\;\\;\\forall k',
+ note:'Todas las derivadas en 0 valen 0, así que la serie de Taylor en 0 es la función nula: converge en todo ℝ… pero a f solo en x = 0. Es C<sup>∞</sup> y no es analítica en 0. Centra en a ≠ 0 y verás que allí sí lo es, con R = |a|.',
+ cnote:'En ℂ, e^(−1/z²) tiene una singularidad esencial en 0 (sobre el eje imaginario crece sin límite). Centrado en a ≠ 0, el disco se para justo en el origen.'},
+{id:'lac',tab:'Σ e^(−k) cos(k²x)',title:'Radio de convergencia 0',view:[-1.6,1.6,-0.8,1.6],aR:null,
+ f:x=>{let s=0;for(let k=1;k<=45;k++)s+=Math.exp(-k)*Math.cos(k*k*x);return s},
+ coef:(a,N)=>{const c=[];for(let n=0;n<=N;n++){if(n%2){c[n]=0;continue}const m=n/2;let L=[];for(let k=1;k<=600;k++)L.push(-k+4*m*Math.log(k));const M=Math.max(...L);const ls=M+Math.log(L.reduce((s,v)=>s+Math.exp(v-M),0));c[n]=(m%2?-1:1)*Math.exp(ls-lgam(2*m))}return c},
+ R:()=>0,sing:()=>[],
+ I:()=>'solo x = 0',v:['Solo en el punto base','bad'],
+ eq:a=>'f(x)=\\sum_{k\\ge1}e^{-k}\\cos(k^2x),\\qquad \\frac{f^{(2m)}(0)}{(2m)!}=\\frac{(-1)^m}{(2m)!}\\sum_{k\\ge1}e^{-k}k^{4m}',
+ note:'f es C<sup>∞</sup> en todo ℝ, pero sus coeficientes de Taylor crecen como (4m)!/(2m)!: R = 0. La serie diverge en cualquier x ≠ 0, por pequeño que sea. Sube n y mira cómo T<sub>n</sub> se dispara cada vez más cerca del origen.',
+ cnote:'Radio 0: no hay disco. La serie solo converge en el centro. (Esta función no es analítica en ningún punto.)'}
+];
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),cc=$('cc'),cctx=cc.getContext('2d');
+let cur=FN[0],n=1,a=0,C=[],view=null,ghost=false,timer=null,hoverX=null;
+// el canvas no entiende light-dark(): resolvemos cada color a rgb mediante un elemento auxiliar
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{draw();drawC()});
+
+$('tabs').innerHTML=FN.map((F,i)=>`<button role="tab" data-i="${i}" aria-selected="${i===0}">${F.tab}<small>${i+1}</small></button>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.i)});
+
+function select(i){
+  stop();cur=FN[i];
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  const ar=$('a');
+  if(cur.aR){ar.disabled=false;ar.min=cur.aR[0];ar.max=cur.aR[1]}else{ar.disabled=true}
+  a=0;ar.value=0;view=cur.view.slice();
+  if(cur.id==='sin'){$('n').max=NMAX}else $('n').max=cur.id==='lac'?40:NMAX;
+  setN(Math.min(n,+$('n').max));recompute();
+}
+function recompute(){C=cur.coef(a,NMAX);$('av').textContent=sgn(a);info();draw();}
+function setN(v){n=Math.max(0,Math.min(+$('n').max,v));$('n').value=n;$('nv').textContent=n;draw();}
+function T(x,m){let s=0;const h=x-a;for(let k=m;k>=0;k--)s=s*h+C[k];return s}
+
+function info(){
+  $('ftitle').textContent=cur.title;
+  const R=cur.R(a);
+  $('R').textContent=R===INF?'∞':R===0?'0':sgn(R);
+  $('I').textContent=cur.I(a);
+  const v=(cur.id==='bump'&&a!==0)?['Converge a f cerca de a','good']:cur.v;
+  $('verdict').textContent=v[0];$('verdict').style.background=COL[v[1]];
+  $('note').innerHTML=cur.note;$('cnote').textContent=cur.cnote;
+  const tex=cur.eq(a),el=$('eq');
+  if(window.MathJax&&MathJax.tex2svg){el.innerHTML='';el.appendChild(MathJax.tex2svg(tex,{display:true}))}else el.textContent=tex.replace(/\\/g,'');
+  drawC();
+}
+
+function size(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[r.width,r.height]}
+
+function draw(){
+  const [W,H]=size(cv),[x0,x1,y0,y1]=view;
+  const X=x=>(x-x0)/(x1-x0)*W,Y=y=>H-(y-y0)/(y1-y0)*H;
+  ctx.clearRect(0,0,W,H);
+  // rejilla
+  const step=v=>{const r=v/8,p=10**Math.floor(Math.log10(r)),m=r/p;return(m<2?1:m<5?2:5)*p};
+  const sx=step(x1-x0),sy=step(y1-y0);
+  ctx.lineWidth=1;ctx.strokeStyle=css('--grid');ctx.fillStyle=css('--mute');ctx.font='13px "Red Hat Text"';
+  for(let x=Math.ceil(x0/sx)*sx;x<=x1;x+=sx){ctx.beginPath();ctx.moveTo(X(x),0);ctx.lineTo(X(x),H);ctx.stroke()}
+  for(let y=Math.ceil(y0/sy)*sy;y<=y1;y+=sy){ctx.beginPath();ctx.moveTo(0,Y(y));ctx.lineTo(W,Y(y));ctx.stroke()}
+  // banda de convergencia
+  const R=cur.R(a);
+  if(!(cur.id==='bump'&&a===0)&&R>0){
+    const l=R===INF?0:X(a-R),r=R===INF?W:X(a+R);
+    ctx.fillStyle=css('--conv');ctx.fillRect(l,0,r-l,H);
+    if(R!==INF){ctx.strokeStyle=css('--convEdge');ctx.setLineDash([6,5]);ctx.lineWidth=1.5;
+      [l,r].forEach(p=>{ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke()});ctx.setLineDash([])}
+  }
+  // ejes
+  ctx.strokeStyle=css('--axis');ctx.lineWidth=1.5;
+  if(y0<0&&y1>0){ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(W,Y(0));ctx.stroke()}
+  if(x0<0&&x1>0){ctx.beginPath();ctx.moveTo(X(0),0);ctx.lineTo(X(0),H);ctx.stroke()}
+  ctx.fillStyle=css('--mute');
+  const yl=(y0<0&&y1>0)?Y(0):H;
+  for(let x=Math.ceil(x0/sx)*sx;x<=x1;x+=sx){if(Math.abs(x)<sx/2)continue;ctx.fillText(+x.toFixed(6)+'',X(x)+3,Math.min(H-4,yl+15))}
+  const xl=(x0<0&&x1>0)?X(0):0;
+  for(let y=Math.ceil(y0/sy)*sy;y<=y1;y+=sy){if(Math.abs(y)<sy/2)continue;ctx.fillText(+y.toFixed(6)+'',xl+5,Y(y)-4)}
+  // curvas
+  const N=Math.max(400,Math.round(W*1.5)),lim=(y1-y0)*20;
+  const curve=(g,col,lw,al=1)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.globalAlpha=al;ctx.beginPath();let pen=false;
+    for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N,y=g(x);if(!isFinite(y)||Math.abs(y-(y0+y1)/2)>lim){pen=false;continue}
+      const py=Math.max(-H,Math.min(2*H,Y(y)));pen?ctx.lineTo(X(x),py):ctx.moveTo(X(x),py);pen=true}
+    ctx.stroke();ctx.globalAlpha=1};
+  curve(cur.f,css('--f'),3);
+  if(ghost)for(let m=0;m<n;m++)curve(x=>T(x,m),css('--acc'),1.3,0.12+0.25*m/Math.max(1,n));
+  curve(x=>T(x,n),css('--acc'),3.2);
+  // centro
+  ctx.fillStyle=css('--acc');ctx.beginPath();ctx.arc(X(a),Y(cur.f(a)),6,0,7);ctx.fill();
+  ctx.strokeStyle=css('--panel');ctx.lineWidth=2;ctx.stroke();
+  // lectura
+  if(hoverX!==null){const x=x0+(x1-x0)*hoverX/W,fy=cur.f(x),ty=T(x,n);
+    ctx.strokeStyle=css('--mute');ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(hoverX,0);ctx.lineTo(hoverX,H);ctx.stroke();ctx.setLineDash([]);
+    $('ro').innerHTML=`x = ${fmt(x)}<br>f(x) = ${fmt(fy)}<br>T<sub>${n}</sub>(x) = ${fmt(ty)}<br>|error| = ${fmt(Math.abs(fy-ty))}`}
+}
+
+function drawC(){
+  const [W,H]=size(cc);cctx.clearRect(0,0,W,H);
+  const R=cur.R(a),S=cur.sing(),fin=R!==INF&&R>0;
+  let ext=1.6;S.forEach(([u,v])=>ext=Math.max(ext,Math.abs(u)+0.5,Math.abs(v)+0.5));if(fin)ext=Math.max(ext,Math.abs(a)+R+0.3);
+  const sc=Math.min(W,H)/2/ext,cx=W/2,cy=H/2,P=(u,v)=>[cx+u*sc,cy-v*sc];
+  cctx.fillStyle=css('--conv');
+  if(R===INF&&!(cur.id==='bump'&&a===0))cctx.fillRect(0,0,W,H);
+  if(fin){const[px,py]=P(a,0);cctx.beginPath();cctx.arc(px,py,R*sc,0,7);cctx.fill();cctx.strokeStyle=css('--convEdge');cctx.lineWidth=2;cctx.stroke()}
+  cctx.strokeStyle=css('--axis');cctx.lineWidth=1;cctx.beginPath();cctx.moveTo(0,cy);cctx.lineTo(W,cy);cctx.moveTo(cx,0);cctx.lineTo(cx,H);cctx.stroke();
+  cctx.fillStyle=css('--mute');cctx.font='13px "Red Hat Text"';cctx.fillText('Re',W-22,cy-6);cctx.fillText('Im',cx+6,14);
+  cctx.strokeStyle=css('--acc');cctx.lineWidth=3;
+  S.forEach(([u,v])=>{const[px,py]=P(u,v),d=7;cctx.beginPath();cctx.moveTo(px-d,py-d);cctx.lineTo(px+d,py+d);cctx.moveTo(px+d,py-d);cctx.lineTo(px-d,py+d);cctx.stroke();
+    cctx.fillStyle=css('--ink');cctx.font='600 14px "Red Hat Text"';cctx.fillText(v===1?'i':v===-1?'−i':u===-1?'−1':'0',px+10,py+(v<0?16:-6))});
+  const[ax,ay]=P(a,0);cctx.fillStyle=css('--acc');cctx.beginPath();cctx.arc(ax,ay,5,0,7);cctx.fill();
+  cctx.fillStyle=css('--ink');cctx.font='600 14px "Red Hat Text"';
+  cctx.fillText(R===INF?(cur.id==='bump'&&a===0?'serie ≡ 0':'R = ∞'):'R = '+sgn(R),10,H-10);
+}
+
+// controles
+$('n').addEventListener('input',e=>{stop();setN(+e.target.value)});
+$('a').addEventListener('input',e=>{let v=+e.target.value;if(Math.abs(v)<0.025)v=0;a=v;recompute()});
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='▶ Animar'}}
+$('play').addEventListener('click',()=>{if(timer)return stop();if(n>=+$('n').max)setN(0);$('play').textContent='❚❚ Pausa';
+  timer=setInterval(()=>{if(n>=+$('n').max)return stop();setN(n+1)},cur.id==='lac'?650:450)});
+$('ghost').addEventListener('click',e=>{ghost=!ghost;e.currentTarget.setAttribute('aria-pressed',ghost);draw()});
+$('reset').addEventListener('click',()=>{view=cur.view.slice();draw()});
+$('full').addEventListener('click',()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;
+  if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();stop();setN(n+1)}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();stop();setN(n-1)}
+  else if(e.key===' '){e.preventDefault();$('play').click()}
+  else if(/^[1-6]$/.test(e.key))select(+e.key-1);
+  else if(e.key==='r'||e.key==='R'){view=cur.view.slice();draw()}});
+// zoom y arrastre
+const fig=$('fig');let drag=null;
+fig.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),[x0,x1,y0,y1]=view;
+  const mx=x0+(x1-x0)*(e.clientX-r.left)/r.width,my=y1-(y1-y0)*(e.clientY-r.top)/r.height,k=e.deltaY>0?1.15:1/1.15;
+  view=[mx+(x0-mx)*k,mx+(x1-mx)*k,my+(y0-my)*k,my+(y1-my)*k];draw()},{passive:false});
+fig.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,v:view.slice()};fig.setPointerCapture(e.pointerId)});
+fig.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();hoverX=e.clientX-r.left;
+  if(drag){const[x0,x1,y0,y1]=drag.v,dx=(e.clientX-drag.x)/r.width*(x1-x0),dy=(e.clientY-drag.y)/r.height*(y1-y0);view=[x0-dx,x1-dx,y0+dy,y1+dy]}draw()});
+fig.addEventListener('pointerup',()=>drag=null);
+fig.addEventListener('pointerleave',()=>{hoverX=null;$('ro').textContent='Pasa el ratón por la gráfica';draw()});
+fig.addEventListener('dblclick',()=>{view=cur.view.slice();draw()});
+const ro=new ResizeObserver(()=>{draw();drawC()});ro.observe(fig);ro.observe(cc);
+const mo=new MutationObserver(()=>{draw();drawC()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('mj').addEventListener('load',()=>MathJax.startup.promise.then(info));
+select(0);
+}
+</script>
+</body>
+</html>
